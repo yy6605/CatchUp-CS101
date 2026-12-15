@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5546cf">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="CatchUp CS101 分主题概念练习。AI 辅助示例，尚未逐题人工审核；答题记录仅保存在当前浏览器。">
+  <title>分板块练习 · CatchUp CS101</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235546cf'/%3E%3Cpath d='m16 22 16-7 16 7v23l-16 6-16-6Z' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M32 16v34M17 23l15 6 15-6' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="practice.css">
+  <script defer src="practice-data.js"></script>
+  <script defer src="practice.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到练习内容</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="CatchUp CS101 学习首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m3 5 9-3 9 3v15l-9-3-9 3V5Zm9-3v15M3 5l9 3 9-3"/></svg>
+        </span>
+        <span>CatchUp CS101<small>CS LEARNING NOTES</small></span>
+      </a>
+      <nav class="header-nav" aria-label="页面导航">
+        <a id="return-link" href="index.html">← 返回学习首页</a>
+        <span class="version-label">V2 · 试运行（示例内容）</span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow"><span aria-hidden="true">✳</span> LEARN A LITTLE. THINK A LITTLE.</p>
+        <h1 id="page-title">每一个概念，<br class="mobile-break">都练明白。</h1>
+        <p class="hero-description">把刚刚读过的知识，变成自己的理解。<br>选一个主题，从一道小问题开始。</p>
+      </div>
+      <div class="hero-note" aria-label="练习内容概况">
+        <span class="note-icon" aria-hidden="true">↗</span>
+        <strong><span id="question-count">—</span> 道概念练习</strong>
+        <p>单选 + 判断 · 提交后看解析<br>不计分排名，只帮助你理解</p>
+      </div>
+    </section>
+
+    <aside class="content-notice" aria-label="示例内容说明">
+      <strong>先说明，再练习</strong>
+      <p>这些是 AI 辅助生成的概念练习，<b>尚未逐题人工审核</b>，非真实试题或教师审核题库。题目与解析均为示例，正式学习请对照课程材料核验；不用于成绩评定。</p>
+    </aside>
+
+    <section class="panel settings-panel" aria-labelledby="settings-title">
+      <div class="section-heading">
+        <div><p class="section-kicker">01 / 准备一下</p><h2 id="settings-title">这一轮，想练什么？</h2></div>
+        <span class="small-tag">随时可换，开始后生效</span>
+      </div>
+      <div id="categories" class="categories" role="group" aria-label="选择练习主题"></div>
+      <div class="settings-controls">
+        <label class="select-label" for="mode">练习范围
+          <select id="mode">
+            <option value="all">全部题目</option>
+            <option value="wrong">我的错题（最近一次答错）</option>
+            <option value="unanswered">未作答</option>
+          </select>
+        </label>
+        <label class="select-label" for="size">每轮题数
+          <select id="size">
+            <option value="10" selected>10 题</option>
+            <option value="20">20 题</option>
+            <option value="all">全部符合条件的题目</option>
+          </select>
+        </label>
+        <label class="check-label" for="shuffle"><input type="checkbox" id="shuffle" checked> 随机题序</label>
+        <button id="start" class="button primary" type="button">开始 / 重新组题 <span aria-hidden="true">→</span></button>
+      </div>
+      <p id="stats" class="muted"></p>
+      <p id="settings-status" class="settings-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <div class="practice-layout">
+      <section class="panel exercise-panel" id="exercise" aria-labelledby="exercise-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">02 / 想一想，再作答</p><h2 id="exercise-title">本轮练习</h2></div>
+          <span id="round-category" class="small-tag">—</span>
+        </div>
+        <p id="progress" class="progress-label" role="status" aria-live="polite"></p>
+        <progress id="round-progress" max="1" value="0" aria-label="本轮已提交进度"></progress>
+        <p id="round-stats" class="muted"></p>
+        <form id="answer-form">
+          <div id="question"></div>
+          <div class="question-actions">
+            <button id="previous" class="button" type="button" disabled>← 上一题</button>
+            <button id="submit" class="button primary" type="submit" disabled>提交本题</button>
+            <button id="next" class="button" type="button" disabled>下一题 →</button>
+          </div>
+        </form>
+        <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+        <button id="finish" class="text-button summary-trigger" type="button" disabled>查看本轮总结 ↗</button>
+      </section>
+
+      <aside class="practice-aside">
+        <section class="panel tips-panel" aria-labelledby="tips-title">
+          <span class="tip-symbol" aria-hidden="true">✳</span>
+          <h2 id="tips-title">不急着选答案。</h2>
+          <p>先在心里说一遍理由，<br>再用解析检查自己的思路。</p>
+          <ol>
+            <li>选择答案后，点击「提交本题」。</li>
+            <li>上一 / 下一题不会自动提交。</li>
+            <li>单选选项会打乱；判断题保持「正确 / 错误」顺序。</li>
+            <li>重做答对后，会移出最近错题列表。</li>
+          </ol>
+        </section>
+        <section class="panel storage-panel" aria-labelledby="storage-title">
+          <h2 id="storage-title">只留在你的浏览器</h2>
+          <p id="storage-state" role="status" aria-live="polite">正在检查本地记录…</p>
+          <p class="muted">无需登录，不上传答题记录，不跨设备同步。清理网站数据、无痕模式或移动文件可能导致记录丢失。</p>
+          <button id="reset" class="text-button danger" type="button">清除本浏览器答题记录</button>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel summary-panel" id="summary" aria-labelledby="summary-title" tabindex="-1" hidden></section>
+    <p class="bottom-note">设置变更不会替换正在作答的一轮；点击「开始 / 重新组题」才会生效。只保存已提交答案，未提交选项刷新后会丢失。练习不是考试，理解比选对更重要。</p>
+    <noscript><p class="content-notice">请启用 JavaScript 以加载题目和答题交互。所有资源均为本地文件，无需登录或后端服务。<a href="index.html">返回学习首页</a></p></noscript>
+  </main>
+
+  <footer class="site-footer"><span>CatchUp CS101 · 把知识理出头绪</span><span>V2 · 试运行（示例内容） · 无后端 / 无第三方依赖</span></footer>
+</body>
+</html>
