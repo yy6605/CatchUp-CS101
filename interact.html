@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#5546cf">
+  <meta name="theme-color" content="#0d00b2">
   <meta name="color-scheme" content="light">
   <meta name="description" content="CatchUp CS101 互动实验室：动手跑一跑二分查找、纸上 CPU、网络请求与流水线瓶颈，把抽象概念看明白。">
   <title>互动实验室 · CatchUp CS101</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235546cf'/%3E%3Ccircle cx='24' cy='24' r='8' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M30 30l16 16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d00b2'/%3E%3Ccircle cx='24' cy='24' r='8' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M30 30l16 16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>
     :root{
       --ink:#24283d; --muted:#6d6f7d; --purple:#5546cf; --purple-soft:#efedfc;
@@ -114,8 +114,9 @@
     .foot-note{font-size:13px;color:var(--muted);margin-top:26px}
     @media(max-width:560px){.cell{width:44px;height:44px}.panel{padding:18px}}
   </style>
+  <link rel="stylesheet" href="theme.css">
 </head>
-<body>
+<body class="lab-page">
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="index.html"><span class="brand-mark">▶</span><span>CatchUp CS101<small>CS LEARNING NOTES</small></span></a>
@@ -292,7 +293,7 @@
           var d=document.createElement("div");d.className="mcell";
           if(i===pc&&!halted)d.classList.add("cur");
           var txt;
-          if(cell&&typeof cell==="object"){ txt=cell.op+" "+(cell.n!==undefined?cell.n:cell.addr); }
+          if(cell&&typeof cell==="object"){ txt=cell.op+(cell.n!==undefined?" "+cell.n:cell.addr!==undefined?" "+cell.addr:""); }
           else if(cell!==null&&cell!==undefined){ d.classList.add("written"); txt="数据 "+cell; }
           else{ txt="—"; }
           d.innerHTML="<span class='addr'>#"+i+"</span>"+txt;
@@ -325,27 +326,39 @@
         {t:"取回子资源",d:"HTML 里引用的 CSS、JS、图片可能继续触发新的请求，可由缓存命中。"},
         {t:"浏览器渲染页面",d:"解析 HTML、计算样式、排版并绘制，用户才看到界面。"}
       ];
-      var idx=0,route=document.getElementById("net-route"),read=document.getElementById("net-readout");
+      var idx=-1,timer=null,route=document.getElementById("net-route"),read=document.getElementById("net-readout");
+      var host=document.getElementById("net-host");
+      function stop(){clearInterval(timer);timer=null;}
       function build(){
+        var hostname=host.value.trim().slice(0,253)||"example.org";
+        steps[0].d="浏览器问 DNS："+hostname+" 是哪个地址？可能命中浏览器或系统缓存，就不必重新查询。";
         route.innerHTML="";
         steps.forEach(function(s,i){
           var n=document.createElement("div");n.className="node";n.dataset.i=i;
-          n.innerHTML='<div class="dot">'+(i+1)+'</div><div class="body"><b>'+s.t+'</b><span>'+s.d+'</span></div><div class="line"></div>';
-          route.appendChild(n);
+          var dot=document.createElement("div");dot.className="dot";dot.textContent=i+1;
+          var body=document.createElement("div");body.className="body";
+          var title=document.createElement("b");title.textContent=s.t;
+          var description=document.createElement("span");description.textContent=s.d;
+          var line=document.createElement("div");line.className="line";
+          body.append(title,description);n.append(dot,body,line);route.appendChild(n);
         });
       }
-      function reset(){idx=0;build();read.textContent="准备就绪。";}
+      function reset(){stop();idx=-1;build();read.textContent="准备就绪（仅模拟，不发出真实网络请求）。";}
       function show(i){
         var nodes=route.querySelectorAll(".node");
         nodes.forEach(function(n,j){n.classList.toggle("done",j<=i);n.classList.toggle("active",j===i)});
-        read.innerHTML="第 "+(i+1)+" 步：<strong>"+steps[i].t+"</strong> —— "+steps[i].d;
+        var title=document.createElement("strong");title.textContent=steps[i].t;
+        read.replaceChildren(document.createTextNode("第 "+(i+1)+" 步："),title,document.createTextNode(" —— "+steps[i].d));
       }
-      function next(){if(idx>=steps.length-1)return;idx++;show(idx)}
-      function play(){reset();idx=0;show(0);var t=setInterval(function(){if(idx>=steps.length-1){clearInterval(t);return}idx++;show(idx)},1100)}
+      function advance(){if(idx>=steps.length-1){stop();return}idx++;show(idx);if(idx===steps.length-1)stop();}
+      function next(){stop();advance();}
+      function play(){reset();advance();timer=setInterval(advance,1100);}
       document.getElementById("net-step").onclick=next;
       document.getElementById("net-play").onclick=play;
       document.getElementById("net-reset").onclick=reset;
-      build();
+      host.addEventListener("change",reset);
+      window.addEventListener("pagehide",stop);
+      reset();
     })();
 
     /* ========== 模型4：流水线瓶颈 ========== */

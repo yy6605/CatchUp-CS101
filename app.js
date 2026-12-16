@@ -2,12 +2,12 @@
   'use strict';
 
   const categories = [
-    { id: 'all', label: '全部指南', icon: 'grid', color: '#7764b9', bg: '#f0edf9' },
-    { id: 'foundations', label: '计算基础', icon: 'code', color: '#637757', bg: '#f0f4e9' },
-    { id: 'logic', label: '逻辑思维', icon: 'logic', color: '#96683f', bg: '#fcf3e9' },
-    { id: 'algorithms', label: '算法思维', icon: 'route', color: '#507590', bg: '#edf4fa' },
-    { id: 'systems', label: '系统思维', icon: 'chip', color: '#8564a1', bg: '#f4eef9' },
-    { id: 'networks', label: '网络思维', icon: 'globe', color: '#517972', bg: '#edf7f3' }
+    { id: 'all', label: '全部指南', icon: 'grid', color: '#0d00b2', bg: '#edf0ff' },
+    { id: 'foundations', label: '计算基础', icon: 'code', color: '#8000c4', bg: '#f0dff5' },
+    { id: 'logic', label: '逻辑思维', icon: 'logic', color: '#a63208', bg: '#fff0e5' },
+    { id: 'algorithms', label: '算法思维', icon: 'route', color: '#0d00b2', bg: '#edf0ff' },
+    { id: 'systems', label: '系统思维', icon: 'chip', color: '#8000c4', bg: '#f0dff5' },
+    { id: 'networks', label: '网络思维', icon: 'globe', color: '#0d00b2', bg: '#dff0fa' }
   ];
   const categoriesById = new Map(categories.map(category => [category.id, category]));
   const guides = (Array.isArray(window.GUIDES) ? window.GUIDES : []).filter(guide => guide && guide.id);
@@ -183,7 +183,7 @@
           <p>先换个角度读懂，再用一道练习想明白。<br>一份来自同学视角的 CS101 学习空间。</p>
           <div class="hero-bottom"><a class="primary-button" href="${first ? '#guide/' + encodeURIComponent(first.id) : '#about'}">开始阅读 ${icon('arrow')}</a><a class="secondary-button" href="${practiceHref(categoryId)}">去做练习 ${icon('check')}</a></div>
         </div>
-        <div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-card art-input"><small>IN THE CLASSROOM</small><strong>「这是什么意思？」</strong></div><div class="art-plus">✳</div><div class="art-card art-output"><small>ONE GUIDE LATER</small><strong>「原来是这样！」</strong></div><span class="art-star">✧</span></div>
+        <div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-card art-input"><small>01 / UNDERSTAND</small><strong>先读懂。</strong><span class="art-caption">概念 → 例子 → 换个角度</span></div><div class="art-plus">↳</div><div class="art-card art-output"><small>02 / PUT IT TO WORK</small><strong>再试一题。</strong><span class="art-caption">不只选对，更能说清理由</span></div><span class="art-star">✳</span></div>
       </section>
       <div class="intro-strip"><p><strong>不用一次弄懂所有知识。</strong> 找到你现在需要的那一篇就好。</p><div class="tiny-stats"><span><b>${String(guides.length).padStart(2, '0')}</b>篇示例指南</span><span><b>${String(categories.length - 1).padStart(2, '0')}</b>个学习主题</span></div></div>
       <section aria-label="学习指南"><div class="section-heading"><div><div class="section-kicker">EXPLORE THE GUIDES</div><h2>${categoryId === 'all' ? '慢慢学，也能想明白' : category.label + '，一点点拆开看'}</h2><p id="result-description" role="status" aria-live="polite"></p></div><div class="view-switch" role="group" aria-label="显示方式"><button data-view="grid" class="${view === 'grid' ? 'active' : ''}" aria-label="卡片视图" aria-pressed="${view === 'grid'}">${icon('grid')}</button><button data-view="list" class="${view === 'list' ? 'active' : ''}" aria-label="列表视图" aria-pressed="${view === 'list'}">${icon('list')}</button></div></div><div class="filter-row" role="group" aria-label="按学习主题筛选">${chips}</div><div class="guides-grid ${view === 'list' ? 'list-view' : ''}" id="guide-results"></div></section>
