@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5546cf">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="CatchUp CS101 学习画像：用你在练习中的真实作答记录，画出五板块掌握度雷达图与下一步阅读路径。">
+  <title>学习画像 · CatchUp CS101</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235546cf'/%3E%3Cpath d='M14 44l10-14 8 8 8-12 10 18' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="practice-data.js" defer></script>
+  <style>
+    :root{
+      --ink:#24283d;--muted:#6d6f7d;--purple:#5546cf;--purple-soft:#efedfc;
+      --border:#e9e9ee;--paper:#fafaf8;--good:#21653d;--good-bg:#e6f2ea;--warn:#a72a3f;--warn-bg:#fbe9ec;
+      --line:#ded9ea;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;cursor:pointer}
+    button:focus-visible,a:focus-visible{outline:3px solid #b1a7fc;outline-offset:3px}
+    .wrap{max-width:1080px;margin:0 auto;padding:0 20px 60px}
+    .site-header{background:#fff;border-bottom:1px solid var(--border)}
+    .header-inner{max-width:1080px;margin:0 auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:18px}
+    .brand-mark{width:42px;height:42px;border-radius:12px;background:var(--purple);color:#fff;display:grid;place-items:center;font-size:22px}
+    .brand small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:2px}
+    .header-nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+    .header-nav a{color:var(--muted)} .header-nav a:hover{color:var(--purple)}
+    .version-label{font-size:12px;color:var(--muted);background:var(--purple-soft);padding:5px 11px;border-radius:999px}
+    .hero{padding:38px 0 10px}
+    .eyebrow{font-size:12px;letter-spacing:2px;color:var(--purple);font-weight:700;margin:0 0 8px}
+    h1{font-size:clamp(26px,4vw,36px);margin:0 0 10px;letter-spacing:-1px}
+    .hero p{color:var(--muted);max-width:640px;margin:0}
+    .notice{border:1px solid #b8a9ef;background:var(--purple-soft);border-radius:12px;padding:14px 18px;margin:18px 0;font-size:14px}
+    .notice.demo{background:#fff7e8;border-color:#e6c98a}
+    .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin:18px 0}
+    @media(max-width:820px){.grid{grid-template-columns:1fr}}
+    .panel{background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:0 2px 14px #24283d08}
+    .panel h2{font-size:19px;margin:0 0 14px}
+    .radar-box{display:flex;justify-content:center}
+    .kpis{display:flex;gap:14px;flex-wrap:wrap}
+    .kpi{flex:1;min-width:120px;background:var(--purple-soft);border-radius:14px;padding:16px;text-align:center}
+    .kpi .n{font-size:30px;font-weight:800;color:var(--purple)}
+    .kpi .l{font-size:13px;color:var(--muted)}
+    .bar-track{height:10px;background:#eeeaf7;border-radius:999px;overflow:hidden;margin:8px 0}
+    .bar-fill{height:100%;background:var(--purple);border-radius:999px;transition:width .6s}
+    .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:6px}
+    .cat{border:1px solid var(--line);border-radius:14px;padding:16px}
+    .cat.weak{border-color:#e6a98a;background:#fff7f3}
+    .cat h3{margin:0 0 4px;font-size:16px}
+    .cat .meta{font-size:13px;color:var(--muted)}
+    .cat .pct{font-size:22px;font-weight:800}
+    .path{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+    .guide{border:1px solid var(--line);border-radius:14px;padding:16px;display:block;transition:.15s}
+    .guide:hover{border-color:var(--purple);transform:translateY(-2px)}
+    .guide.next{border-color:var(--purple);background:var(--purple-soft)}
+    .guide .tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:999px;background:#eeeaf7;color:var(--purple);margin-bottom:8px}
+    .guide.next .tag{background:var(--purple);color:#fff}
+    .guide h3{font-size:15.5px;margin:0 0 6px;line-height:1.4}
+    .guide .gmeta{font-size:12.5px;color:var(--muted)}
+    .badges{display:flex;flex-wrap:wrap;gap:12px}
+    .badge{width:120px;text-align:center;border:1px dashed var(--line);border-radius:14px;padding:14px 10px;opacity:.45}
+    .badge.earned{opacity:1;border-style:solid;border-color:var(--purple);background:var(--purple-soft)}
+    .badge .ic{font-size:30px}
+    .badge .bt{font-size:13px;font-weight:600;margin-top:4px}
+    .badge .bd{font-size:11.5px;color:var(--muted)}
+    .foot{font-size:13px;color:var(--muted);margin-top:24px}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">◉</span><span>CatchUp CS101<small>CS LEARNING NOTES</small></span></a>
+      <nav class="header-nav">
+        <a href="index.html">学习首页</a>
+        <a href="practice.html">课程练习</a>
+        <a href="interact.html">互动实验室</a>
+        <span class="version-label">学习画像 · 数据仅存本机</span>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="hero">
+      <p class="eyebrow">YOUR LEARNING PROFILE</p>
+      <h1>你现在，学到哪了？</h1>
+      <p>这张图只读取你本机练习页留下的作答记录，不上传、不联网。哪块强、哪块还弱，一目了然，再按短板挑下一篇读。</p>
+    </section>
+
+    <div id="demo-notice" class="notice demo" hidden>当前浏览器还没有真实作答记录，下面展示的是<b>演示数据</b>。去 <a href="practice.html">课程练习</a> 答几道题，回来就是你自己的画像。</div>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>五板块掌握度雷达</h2>
+        <div class="radar-box" id="radar"></div>
+      </section>
+      <section class="panel">
+        <h2>总体进度</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="n" id="k-done">0</div><div class="l">已答题 / 100</div></div>
+          <div class="kpi"><div class="n" id="k-correct">0</div><div class="l">答对</div></div>
+          <div class="kpi"><div class="n" id="k-acc">—</div><div class="l">正确率</div></div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="p-all" style="width:0%"></div></div>
+        <p class="meta" id="p-all-label" style="font-size:13px;color:var(--muted)">总进度 0%</p>
+        <h2 style="margin-top:22px">下一步建议</h2>
+        <p id="advice" style="font-size:14px;color:var(--muted);margin:0">完成几道题后，这里会指出你最该补的板块。</p>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>分板块详情</h2>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <section class="panel" style="margin-top:18px">
+      <h2>学习路径地图 · 8 篇指南</h2>
+      <p style="font-size:14px;color:var(--muted);margin:0 0 14px">紫色卡片 = 对应板块目前最弱，建议优先读。点卡片跳到主站对应指南。</p>
+      <div class="path" id="path"></div>
+    </section>
+
+    <section class="panel" style="margin-top:18px">
+      <h2>成就徽章</h2>
+      <div class="badges" id="badges"></div>
+    </section>
+
+    <p class="foot">记录只保存在当前浏览器 localStorage（键 catchup-practice-v2），清理网站数据或使用无痕模式不会保留。本页为学习辅助，不用于成绩评定。</p>
+  </div>
+
+  <script>
+  (function(){
+    "use strict";
+    var CATS={foundations:"计算基础",logic:"逻辑思维",algorithms:"算法思维",systems:"系统思维",networks:"网络思维"};
+    var GUIDES=[
+      {id:"binary-and-representation",cat:"foundations",title:"二进制：同一串位，为什么能表示不同东西？",min:7,level:"入门"},
+      {id:"paper-cpu-simulation",cat:"foundations",title:"纸上模拟硬件：让一台小 CPU 跑起来",min:10,level:"入门"},
+      {id:"logic-and-conditions",cat:"logic",title:"逻辑条件：把“并且”和“或者”说清楚",min:7,level:"入门"},
+      {id:"search-and-algorithms",cat:"algorithms",title:"找一本书：从顺序查找到二分查找",min:9,level:"入门"},
+      {id:"decompose-and-test",cat:"algorithms",title:"把大问题拆小：算法也需要检查边界",min:8,level:"入门"},
+      {id:"systems-and-bottlenecks",cat:"systems",title:"系统思维：为什么加快一个环节还不够？",min:8,level:"进阶"},
+      {id:"web-request-journey",cat:"networks",title:"打开一个网页，背后发生了什么？",min:8,level:"入门"},
+      {id:"network-layers-and-failures",cat:"networks",title:"网络排错：能连上 Wi-Fi，为什么还打不开网页？",min:8,level:"入门"}
+    ];
+
+    // 读取真实记录
+    var questions=window.PRACTICE_QUESTIONS||[];
+    var records={};
+    try{records=JSON.parse(localStorage.getItem("catchup-practice-v2")||"{}")||{}}catch(e){records={}}
+    var realCount=Object.keys(records).length;
+    var demo=realCount===0;
+    if(demo){document.getElementById("demo-notice").hidden=false;}
+
+    // 题目元数据：优先用 practice-data.js，否则按 id 前缀归类
+    function catOf(qid){
+      var q=questions.find(function(x){return x.id===qid});
+      if(q&&CATS[q.category])return q.category;
+      var pre=qid.split("-")[0];
+      return CATS[pre]?pre:null;
+    }
+
+    // 演示数据（仅当无真实记录）：每板块 [答对题数, 答错题数]，其余未作答
+    function demoRecords(){
+      var d={};
+      var seed={foundations:[15,2],logic:[12,4],algorithms:[9,5],systems:[5,7],networks:[10,3]};
+      Object.keys(seed).forEach(function(cat){
+        var ok=seed[cat][0],bad=seed[cat][1];
+        for(var n=1;n<=20;n++){
+          var pad=String(n).padStart(2,"0");
+          if(n<=ok)d[cat+"-"+pad]={choice:0,correct:true,attempts:1};
+          else if(n<=ok+bad)d[cat+"-"+pad]={choice:0,correct:false,attempts:1};
+        }
+      });
+      return d;
+    }
+    if(demo)records=demoRecords();
+
+    // 统计每板块
+    var stat={};
+    Object.keys(CATS).forEach(function(c){stat[c]={done:0,correct:0,wrong:0}});
+    Object.keys(records).forEach(function(qid){
+      var r=records[qid];if(!r)return;
+      var c=catOf(qid);if(!c)return;
+      stat[c].done++;
+      if(r.correct)stat[c].correct++;else stat[c].wrong++;
+    });
+    // 每板块满分题量：有题库用题库，否则按20
+    var totalPer={};
+    Object.keys(CATS).forEach(function(c){
+      totalPer[c]=questions.filter(function(q){return q.category===c}).length||20;
+    });
+
+    function acc(c){return stat[c].done?Math.round(stat[c].correct/stat[c].done*100):0}
+
+    // ---- 雷达图 SVG ----
+    function radar(){
+      var size=300,cx=size/2,cy=size/2,R=110;
+      var keys=Object.keys(CATS);
+      var n=keys.length;
+      var pt=function(i,val){var ang=-Math.PI/2+i*2*Math.PI/n;var r=R*val/100;return [cx+r*Math.cos(ang),cy+r*Math.sin(ang)]};
+      var grid="",poly="",dots="",labels="";
+      [25,50,75,100].forEach(function(f){
+        var pts=keys.map(function(_,i){var p=pt(i,f/100);return p[0]+","+p[1]}).join(" ");
+        grid+='<polygon points="'+pts+'" fill="none" stroke="#e4e0f2" stroke-width="1"/>';
+      });
+      keys.forEach(function(c,i){
+        var p=pt(i,100);var lp=pt(i,118);
+        grid+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#e4e0f2"/>';
+        labels+='<text x="'+lp[0]+'" y="'+lp[1]+'" text-anchor="middle" font-size="12" fill="#6d6f7d">'+CATS[c]+" "+acc(c)+"%</text>";
+      });
+      var vals=keys.map(function(c){return acc(c)});
+      poly='<polygon points="'+vals.map(function(v,i){var p=pt(i,v);return p[0]+","+p[1]}).join(" ")+'" fill="#5546cf33" stroke="#5546cf" stroke-width="2"/>';
+      vals.forEach(function(v,i){var p=pt(i,v);dots+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#5546cf"/>'});
+      document.getElementById("radar").innerHTML='<svg viewBox="0 0 '+size+' '+size+'" width="100%" style="max-width:320px">'+grid+poly+dots+labels+"</svg>";
+    }
+
+    // ---- KPI ----
+    var done=0,correct=0;
+    Object.keys(stat).forEach(function(c){done+=stat[c].done;correct+=stat[c].correct});
+    document.getElementById("k-done").textContent=done;
+    document.getElementById("k-correct").textContent=correct;
+    document.getElementById("k-acc").textContent=done?Math.round(correct/done*100)+"%":"—";
+    document.getElementById("p-all").style.width=(done/100*100)+"%";
+    document.getElementById("p-all-label").textContent="总进度 "+Math.round(done/100*100)+"%（已答 "+done+" / 100）";
+
+    // ---- 板块卡片 ----
+    var catsEl=document.getElementById("cats");
+    var sorted=Object.keys(CATS).slice().sort(function(a,b){return acc(a)-acc(b)});
+    var weakest=sorted[0];
+    sorted.forEach(function(c){
+      var el=document.createElement("div");
+      var weak=acc(c)<60&&stat[c].done>0;
+      el.className="cat"+(weak?" weak":"");
+      el.innerHTML='<h3>'+CATS[c]+(weak?' <span class="badge warn" style="font-size:11px">待加强</span>':"")+'</h3>'+
+        '<div class="meta">已答 '+stat[c].done+" / "+totalPer[c]+" · 错题 "+stat[c].wrong+'</div>'+
+        '<div class="pct" style="color:'+(weak?"#a72a3f":"#5546cf")+'">'+(stat[c].done?acc(c)+"%":"未作答")+'</div>'+
+        '<div class="bar-track"><div class="bar-fill" style="width:'+acc(c)+'%"></div></div>';
+      catsEl.appendChild(el);
+    });
+
+    // ---- 建议 ----
+    var advice=document.getElementById("advice");
+    if(done===0){advice.textContent="先去练习页答一组题，这里会自动算出你的强弱项。";}
+    else{
+      advice.innerHTML="建议优先补 <strong>"+CATS[weakest]+"</strong>（当前 "+acc(weakest)+"%，错题 "+stat[weakest].wrong+"），下面路径图里对应卡片已高亮。";
+    }
+
+    // ---- 路径地图 ----
+    var pathEl=document.getElementById("path");
+    GUIDES.forEach(function(g){
+      var a=document.createElement("a");
+      a.className="guide"+(g.cat===weakest&&done>0?" next":"");
+      a.href="index.html#guide/"+g.id;
+      a.innerHTML='<span class="tag">'+(g.cat===weakest&&done>0?"建议先读 · ":"")+CATS[g.cat]+" · "+g.level+'</span>'+
+        '<h3>'+g.title+'</h3><div class="gmeta">约 '+g.min+' 分钟 · 点击阅读</div>';
+      pathEl.appendChild(a);
+    });
+
+    // ---- 徽章 ----
+    var badges=[
+      {ic:"🌱",t:"初出茅庐",d:"完成第 1 题",on:done>=1},
+      {ic:"📚",t:"小有积累",d:"答满 20 题",on:done>=20},
+      {ic:"🧭",t:"半程通关",d:"答满 50 题",on:done>=50},
+      {ic:"🎯",t:"稳步精进",d:"答对率达 80%（≥20题）",on:done>=20&&correct/done>=0.8},
+      {ic:"🏅",t:"全科尝试",d:"答完全部 100 题",on:done>=100}
+    ];
+    var bEl=document.getElementById("badges");
+    badges.forEach(function(b){
+      var d=document.createElement("div");
+      d.className="badge"+(b.on?" earned":"");
+      d.innerHTML='<div class="ic">'+b.ic+'</div><div class="bt">'+b.t+'</div><div class="bd">'+b.d+'</div>';
+      bEl.appendChild(d);
+    });
+
+    radar();
+  })();
+  </script>
+</body>
+</html>

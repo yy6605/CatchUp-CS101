@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5546cf">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="CatchUp CS101 互动实验室：动手跑一跑二分查找、纸上 CPU、网络请求与流水线瓶颈，把抽象概念看明白。">
+  <title>互动实验室 · CatchUp CS101</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235546cf'/%3E%3Ccircle cx='24' cy='24' r='8' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M30 30l16 16' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --ink:#24283d; --muted:#6d6f7d; --purple:#5546cf; --purple-soft:#efedfc;
+      --border:#e9e9ee; --paper:#fafaf8; --good:#21653d; --good-bg:#e6f2ea;
+      --warn:#a72a3f; --warn-bg:#fbe9ec; --line:#ded9ea;
+      --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #b1a7fc;outline-offset:3px}
+    .wrap{max-width:1080px;margin:0 auto;padding:0 20px 60px}
+
+    /* 顶栏，与练习页同款 */
+    .site-header{background:#fff;border-bottom:1px solid var(--border)}
+    .header-inner{max-width:1080px;margin:0 auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:18px}
+    .brand-mark{width:42px;height:42px;border-radius:12px;background:var(--purple);color:#fff;display:grid;place-items:center;font-size:22px}
+    .brand small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:2px}
+    .header-nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+    .header-nav a{color:var(--muted)}
+    .header-nav a:hover{color:var(--purple)}
+    .version-label{font-size:12px;color:var(--muted);background:var(--purple-soft);padding:5px 11px;border-radius:999px}
+
+    .hero{padding:38px 0 18px}
+    .eyebrow{font-size:12px;letter-spacing:2px;color:var(--purple);font-weight:700;margin:0 0 8px}
+    h1{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:0 0 10px;letter-spacing:-1px}
+    .hero p{color:var(--muted);max-width:640px;margin:0}
+
+    /* 模型切换 tab */
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+    .tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 16px;font-size:14px;color:var(--muted);transition:.15s}
+    .tab[aria-selected=true]{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:600}
+    .tab:not([aria-selected=true]):hover{border-color:var(--purple);color:var(--purple)}
+
+    .panel{background:#fff;border:1px solid var(--border);border-radius:18px;padding:26px;margin:18px 0;box-shadow:0 2px 14px #24283d08}
+    .panel h2{font-size:20px;margin:0 0 6px}
+    .panel .sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+    .btn{border:1px solid var(--purple);background:var(--purple);color:#fff;border-radius:10px;padding:10px 18px;font-weight:600;transition:.15s}
+    .btn:hover{background:#4638bd}
+    .btn.ghost{background:#fff;color:var(--purple)}
+    .btn:disabled{opacity:.5;cursor:default}
+    .field{display:flex;align-items:center;gap:8px;font-size:14px}
+    .field input[type=number]{width:84px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+    .readout{background:var(--purple-soft);border-radius:12px;padding:14px 18px;margin-top:14px;font-size:14px}
+    .readout strong{color:var(--purple)}
+    .log{margin-top:14px;max-height:180px;overflow:auto;font-size:13.5px;color:var(--muted)}
+    .log div{padding:5px 0;border-bottom:1px dashed var(--border)}
+    .log div:last-child{border-bottom:0}
+    .badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;margin-left:6px}
+    .badge.good{background:var(--good-bg);color:var(--good)}
+    .badge.warn{background:var(--warn-bg);color:var(--warn)}
+
+    /* 二分查找格子 */
+    .bar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+    .cell{width:52px;height:52px;border:1.5px solid var(--line);border-radius:10px;display:grid;place-items:center;font-weight:600;background:#fff;position:relative;transition:.2s}
+    .cell.excluded{opacity:.28;filter:grayscale(1)}
+    .cell.mid{background:var(--purple);color:#fff;border-color:var(--purple);transform:scale(1.08)}
+    .cell.found{background:var(--good);color:#fff;border-color:var(--good)}
+    .cell .ptr{position:absolute;bottom:-20px;font-size:11px;color:var(--purple);font-weight:700;white-space:nowrap}
+    .cell .ptr.h{color:var(--warn)}
+
+    /* CPU 寄存器与内存 */
+    .cpu-row{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0}
+    .reg{background:var(--purple-soft);border-radius:12px;padding:14px 20px;min-width:120px;text-align:center}
+    .reg .lbl{font-size:12px;color:var(--muted)}
+    .reg .val{font-size:26px;font-weight:800;color:var(--purple)}
+    .mem{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+    .mcell{min-width:46px;padding:9px 8px;border:1px solid var(--line);border-radius:8px;text-align:center;font-size:13px;background:#fff}
+    .mcell .addr{display:block;font-size:11px;color:var(--muted)}
+    .mcell.cur{border-color:var(--purple);background:var(--purple-soft)}
+    .mcell.written{border-color:var(--good);background:var(--good-bg)}
+
+    /* 网络节点 */
+    .route{display:flex;flex-direction:column;gap:0;margin:18px 0}
+    .node{display:flex;gap:14px;align-items:flex-start;opacity:.45;transition:.25s}
+    .node.done{opacity:1}
+    .node .dot{width:34px;height:34px;border-radius:50%;background:var(--border);display:grid;place-items:center;flex-shrink:0;font-weight:700;color:#fff;transition:.25s}
+    .node.done .dot{background:var(--purple)}
+    .node.active .dot{background:var(--good);box-shadow:0 0 0 6px var(--good-bg)}
+    .node .line{width:2px;align-self:stretch;background:var(--line);margin-left:16px;margin-top:34px}
+    .node:last-child .line{display:none}
+    .node .body{padding-bottom:18px}
+    .node .body b{display:block}
+    .node .body span{font-size:13.5px;color:var(--muted)}
+
+    /* 流水线 */
+    .line-stage{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}
+    .station{flex:1;min-width:150px;border:1.5px solid var(--line);border-radius:14px;padding:16px;text-align:center;background:#fff}
+    .station.bottleneck{border-color:var(--warn);background:var(--warn-bg)}
+    .station h3{margin:0 0 6px;font-size:16px}
+    .station .cap{font-size:28px;font-weight:800;color:var(--purple)}
+    .station.bottleneck .cap{color:var(--warn)}
+    .arrow{font-size:26px;color:var(--muted)}
+    input[type=range]{width:100%;accent-color:var(--purple)}
+    .slider-row{margin:14px 0}
+    .slider-row label{font-size:14px;display:flex;justify-content:space-between}
+    .queue{height:16px;background:var(--purple-soft);border-radius:999px;overflow:hidden;margin-top:8px}
+    .queue>div{height:100%;background:var(--warn);width:0%;transition:width .4s}
+
+    .foot-note{font-size:13px;color:var(--muted);margin-top:26px}
+    @media(max-width:560px){.cell{width:44px;height:44px}.panel{padding:18px}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">▶</span><span>CatchUp CS101<small>CS LEARNING NOTES</small></span></a>
+      <nav class="header-nav">
+        <a href="index.html">学习首页</a>
+        <a href="practice.html">课程练习</a>
+        <a href="dashboard.html">学习画像</a>
+        <span class="version-label">互动实验室 · 纯前端可离线</span>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="hero">
+      <p class="eyebrow">HANDS-ON LAB · 动手跑一跑</p>
+      <h1>别只看字，自己点一遍。</h1>
+      <p>四个小模型把课堂里最抽象的概念变成可以步进、可以拖动的东西。没有后端、不联网，全部在你的浏览器里运行。</p>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="选择模型">
+      <button class="tab" role="tab" aria-selected="true" data-tab="bs">① 二分查找</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="cpu">② 纸上 CPU</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="net">③ 网络请求旅程</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="pipe">④ 流水线瓶颈</button>
+    </div>
+
+    <!-- 模型1 二分查找 -->
+    <section class="panel" id="pane-bs" role="tabpanel">
+      <h2>① 二分查找：每次排除一半</h2>
+      <p class="sub">数组已经从小到大排好。输入目标，一步步看指针 low / mid / high 怎样把范围砍半。前提：数据必须有序。</p>
+      <div class="controls">
+        <label class="field">找数字 <input type="number" id="bs-target" min="1" max="16" value="13"></label>
+        <button class="btn" id="bs-step">单步下一步</button>
+        <button class="btn ghost" id="bs-auto">自动播放</button>
+        <button class="btn ghost" id="bs-reset">重置</button>
+      </div>
+      <div class="bar" id="bs-bar"></div>
+      <div class="readout" id="bs-readout">按「单步下一步」开始。</div>
+      <div class="log" id="bs-log"></div>
+    </section>
+
+    <!-- 模型2 纸上 CPU -->
+    <section class="panel" id="pane-cpu" role="tabpanel" hidden>
+      <h2>② 纸上 CPU：取指 · 译码 · 执行</h2>
+      <p class="sub">这是一台教学模型机：寄存器 A 存当前值，PC 指向下一条指令。LOAD 把数放进 A，ADD 加上去，STORE 写回内存，HALT 停止。</p>
+      <div class="controls">
+        <button class="btn" id="cpu-step">执行下一条</button>
+        <button class="btn ghost" id="cpu-reset">重置程序</button>
+        <span class="version-label" id="cpu-prog-label">程序：LOAD 7 → ADD 5 → STORE 20</span>
+      </div>
+      <div class="cpu-row">
+        <div class="reg"><div class="lbl">寄存器 A</div><div class="val" id="cpu-a">0</div></div>
+        <div class="reg"><div class="lbl">程序计数器 PC</div><div class="val" id="cpu-pc">0</div></div>
+      </div>
+      <div class="mem" id="cpu-mem"></div>
+      <div class="readout" id="cpu-readout">从 PC=0 开始，点「执行下一条」。</div>
+      <div class="log" id="cpu-log"></div>
+    </section>
+
+    <!-- 模型3 网络旅程 -->
+    <section class="panel" id="pane-net" role="tabpanel" hidden>
+      <h2>③ 打开一个网页，背后发生了什么？</h2>
+      <p class="sub">输入一个主机名，播放一次典型访问的链路。注意这是典型流程，真实访问会受缓存、协议版本影响，不是每次都完全相同。</p>
+      <div class="controls">
+        <label class="field">主机名 <input type="text" id="net-host" value="example.org" style="width:180px;border:1px solid var(--line);border-radius:8px;padding:8px 10px"></label>
+        <button class="btn" id="net-play">播放整条链路</button>
+        <button class="btn ghost" id="net-step">下一步</button>
+        <button class="btn ghost" id="net-reset">重置</button>
+      </div>
+      <div class="route" id="net-route"></div>
+      <div class="readout" id="net-readout">准备就绪。</div>
+    </section>
+
+    <!-- 模型4 流水线瓶颈 -->
+    <section class="panel" id="pane-pipe" role="tabpanel" hidden>
+      <h2>④ 流水线瓶颈：为什么加快一个环节还不够？</h2>
+      <p class="sub">每件产品必须先后经过两个工位。长期产出由最慢的那个工位决定——把快的工位再加倍，总产出也不会变。</p>
+      <div class="slider-row">
+        <label>工位 A 能力：<b id="pipe-a-label">12</b> 件/分钟
+          <input type="range" id="pipe-a" min="1" max="30" value="12">
+        </label>
+      </div>
+      <div class="slider-row">
+        <label>工位 B 能力：<b id="pipe-b-label">5</b> 件/分钟
+          <input type="range" id="pipe-b" min="1" max="30" value="5">
+        </label>
+      </div>
+      <div class="slider-row">
+        <label>任务到达率：<b id="pipe-in-label">7</b> 件/分钟
+          <input type="range" id="pipe-in" min="0" max="30" value="7">
+        </label>
+      </div>
+      <div class="line-stage">
+        <div class="station" id="st-a"><h3>工位 A</h3><div class="cap" id="cap-a">12</div><div class="sub" style="margin:0">件/分</div></div>
+        <div class="arrow">→</div>
+        <div class="station" id="st-b"><h3>工位 B（瓶颈）</h3><div class="cap" id="cap-b">5</div><div class="sub" style="margin:0">件/分</div></div>
+      </div>
+      <div class="queue"><div id="pipe-q"></div></div>
+      <div class="readout" id="pipe-readout"></div>
+    </section>
+
+    <p class="foot-note">本页为教学演示模型，参数与过程都经过简化，用于建立直觉；真实系统的细节请对照课程材料与 MDN 等参考。</p>
+  </div>
+
+  <script>
+  (function(){
+    "use strict";
+    // ---- tab 切换 ----
+    var tabs=document.querySelectorAll(".tab"),panes={bs:"pane-bs",cpu:"pane-cpu",net:"pane-net",pipe:"pane-pipe"};
+    tabs.forEach(function(t){
+      t.addEventListener("click",function(){
+        tabs.forEach(function(x){x.setAttribute("aria-selected",String(x===t))});
+        Object.keys(panes).forEach(function(k){document.getElementById(panes[k]).hidden=(k!==t.dataset.tab)});
+      });
+    });
+
+    /* ========== 模型1：二分查找 ========== */
+    var BS=(function(){
+      var arr=Array.from({length:16},function(_,i){return i+1});
+      var low,high,mid,target,found,done,steps,timer;
+      var bar=document.getElementById("bs-bar"),read=document.getElementById("bs-readout"),log=document.getElementById("bs-log");
+      function reset(){
+        clearInterval(timer);low=0;high=15;mid=-1;found=false;done=false;steps=0;
+        target=Math.max(1,Math.min(16,parseInt(document.getElementById("bs-target").value,10)||13));
+        log.innerHTML="";render();read.textContent="目标是 "+target+"。范围：第 1 到第 16 格。";
+      }
+      function render(){
+        bar.innerHTML="";
+        arr.forEach(function(v,i){
+          var c=document.createElement("div");c.className="cell";c.textContent=v;
+          if(done&&found&&i===mid)c.classList.add("found");
+          else if(i<low||i>high)c.classList.add("excluded");
+          else if(i===mid)c.classList.add("mid");
+          if(i===low){var l=document.createElement("span");l.className="ptr";l.textContent="low";c.appendChild(l)}
+          if(i===high){var h=document.createElement("span");h.className="ptr h";h.textContent="high";c.appendChild(h)}
+          bar.appendChild(c);
+        });
+      }
+      function step(){
+        if(done)return;
+        if(low>high){done=true;read.innerHTML="范围内找不到 <strong>"+target+"</strong>，它不在这组数里。";return}
+        mid=Math.floor((low+high)/2);steps++;
+        var v=arr[mid],msg;
+        if(v===target){found=true;done=true;msg="第 "+steps+" 次比较：中点是 "+v+"，正好等于目标，找到了！"}
+        else if(v<target){low=mid+1;msg="第 "+steps+" 次比较：中点 "+v+" 偏小，左半边全部排除。"}
+        else{high=mid-1;msg="第 "+steps+" 次比较：中点 "+v+" 偏大，右半边全部排除。"}
+        var d=document.createElement("div");d.textContent=msg;log.prepend(d);
+        read.innerHTML=msg+(found?"":"  剩余范围第 "+arr[low]+" 到第 "+arr[high]+" 格。");
+        render();
+      }
+      function auto(){clearInterval(timer);timer=setInterval(function(){if(done){clearInterval(timer);return}step()},900)}
+      document.getElementById("bs-step").onclick=step;
+      document.getElementById("bs-auto").onclick=auto;
+      document.getElementById("bs-reset").onclick=reset;
+      document.getElementById("bs-target").addEventListener("change",reset);
+      reset();
+      return{reset:reset};
+    })();
+
+    /* ========== 模型2：纸上 CPU ========== */
+    var CPU=(function(){
+      var program=[{op:"LOAD",n:7},{op:"ADD",n:5},{op:"STORE",addr:20},{op:"HALT"}];
+      var mem,pc,a,halted,log=document.getElementById("cpu-log");
+      var memEl=document.getElementById("cpu-mem"),aEl=document.getElementById("cpu-a"),pcEl=document.getElementById("cpu-pc");
+      function reset(){
+        mem=new Array(24).fill(null);
+        program.forEach(function(ins,i){mem[i]=ins});
+        pc=0;a=0;halted=false;log.innerHTML="";render();
+        document.getElementById("cpu-readout").textContent="从 PC=0 开始，点「执行下一条」。";
+      }
+      function render(){
+        aEl.textContent=a;pcEl.textContent=pc;memEl.innerHTML="";
+        mem.forEach(function(cell,i){
+          var d=document.createElement("div");d.className="mcell";
+          if(i===pc&&!halted)d.classList.add("cur");
+          var txt;
+          if(cell&&typeof cell==="object"){ txt=cell.op+" "+(cell.n!==undefined?cell.n:cell.addr); }
+          else if(cell!==null&&cell!==undefined){ d.classList.add("written"); txt="数据 "+cell; }
+          else{ txt="—"; }
+          d.innerHTML="<span class='addr'>#"+i+"</span>"+txt;
+          memEl.appendChild(d);
+        });
+      }
+      function step(){
+        if(halted)return;
+        var ins=mem[pc];var out;
+        if(!ins||ins.op==="HALT"){halted=true;out="遇到 HALT，机器停止。最终 A="+a+"，地址20="+mem[20];document.getElementById("cpu-readout").innerHTML=out;var hd=document.createElement("div");hd.textContent=out;log.prepend(hd);render();return}
+        if(ins.op==="LOAD"){a=ins.n;out="取指 PC="+pc+"：LOAD "+ins.n+" → 把 "+ins.n+" 放进 A，PC 移到 "+(pc+1);pc++}
+        else if(ins.op==="ADD"){a+=ins.n;out="取指 PC="+pc+"：ADD "+ins.n+" → A 加上 "+ins.n+"，现在 A="+a+"，PC 移到 "+(pc+1);pc++}
+        else if(ins.op==="STORE"){mem[ins.addr]=a;ins._written=true;out="取指 PC="+pc+"：STORE "+ins.addr+" → 把 A="+a+" 写进内存地址 "+ins.addr+"，PC 移到 "+(pc+1);pc++}
+        document.getElementById("cpu-readout").innerHTML=out;
+        var d=document.createElement("div");d.textContent=out;log.prepend(d);
+        render();
+      }
+      document.getElementById("cpu-step").onclick=step;
+      document.getElementById("cpu-reset").onclick=reset;
+      reset();
+    })();
+
+    /* ========== 模型3：网络请求旅程 ========== */
+    var NET=(function(){
+      var steps=[
+        {t:"DNS：把主机名解析成 IP",d:"浏览器问 DNS：example.org 是哪个地址？可能命中浏览器或系统缓存，就不必重新查询。"},
+        {t:"TCP：建立连接",d:"拿到 IP 后，客户端与服务器建立传输通道，可靠地收发数据。"},
+        {t:"TLS：加密握手",d:"HTTPS 下双方验证身份并协商加密，之后传输内容被保护，但 TLS 不保证页面内容一定真实。"},
+        {t:"发送 HTTP 请求",d:"浏览器按 URL 发出请求，服务器返回状态码（如 200）、响应头和 HTML。"},
+        {t:"取回子资源",d:"HTML 里引用的 CSS、JS、图片可能继续触发新的请求，可由缓存命中。"},
+        {t:"浏览器渲染页面",d:"解析 HTML、计算样式、排版并绘制，用户才看到界面。"}
+      ];
+      var idx=0,route=document.getElementById("net-route"),read=document.getElementById("net-readout");
+      function build(){
+        route.innerHTML="";
+        steps.forEach(function(s,i){
+          var n=document.createElement("div");n.className="node";n.dataset.i=i;
+          n.innerHTML='<div class="dot">'+(i+1)+'</div><div class="body"><b>'+s.t+'</b><span>'+s.d+'</span></div><div class="line"></div>';
+          route.appendChild(n);
+        });
+      }
+      function reset(){idx=0;build();read.textContent="准备就绪。";}
+      function show(i){
+        var nodes=route.querySelectorAll(".node");
+        nodes.forEach(function(n,j){n.classList.toggle("done",j<=i);n.classList.toggle("active",j===i)});
+        read.innerHTML="第 "+(i+1)+" 步：<strong>"+steps[i].t+"</strong> —— "+steps[i].d;
+      }
+      function next(){if(idx>=steps.length-1)return;idx++;show(idx)}
+      function play(){reset();idx=0;show(0);var t=setInterval(function(){if(idx>=steps.length-1){clearInterval(t);return}idx++;show(idx)},1100)}
+      document.getElementById("net-step").onclick=next;
+      document.getElementById("net-play").onclick=play;
+      document.getElementById("net-reset").onclick=reset;
+      build();
+    })();
+
+    /* ========== 模型4：流水线瓶颈 ========== */
+    var PIPE=(function(){
+      var a=document.getElementById("pipe-a"),b=document.getElementById("pipe-b"),inp=document.getElementById("pipe-in");
+      function upd(){
+        var A=+a.value,B=+b.value,I=+inp.value;
+        var cap=Math.min(A,B),bottleneck=A<=B?"A":"B";
+        document.getElementById("pipe-a-label").textContent=A;
+        document.getElementById("pipe-b-label").textContent=B;
+        document.getElementById("pipe-in-label").textContent=I;
+        document.getElementById("cap-a").textContent=A;
+        document.getElementById("cap-b").textContent=B;
+        document.getElementById("st-a").classList.toggle("bottleneck",bottleneck==="A");
+        document.getElementById("st-b").classList.toggle("bottleneck",bottleneck==="B");
+        document.getElementById("st-b").querySelector("h3").textContent=bottleneck==="B"?"工位 B（瓶颈）":"工位 B";
+        document.getElementById("st-a").querySelector("h3").textContent=bottleneck==="A"?"工位 A（瓶颈）":"工位 A";
+        var q=document.getElementById("pipe-q");
+        var body;
+        if(I>cap){var ratio=Math.min(100,(I-cap)*6);q.style.width=ratio+"%";body="到达率 "+I+" 件/分 > 长期产出上限 "+cap+" 件/分，<strong>队列会持续积累</strong>，产品越堆越多。"}
+        else{q.style.width="0%";body="到达率 "+I+" 件/分 ≤ 长期产出上限 "+cap+" 件/分，队列可以保持稳定。"}
+        document.getElementById("pipe-readout").innerHTML=
+          "长期产出上限 = min(A, B) = <strong>"+cap+" 件/分</strong>，瓶颈在工位 "+bottleneck+"。"+body+"<br>试试把快的那个工位再调大：总产出由慢工位决定，不会因此变快。";
+      }
+      [a,b,inp].forEach(function(el){el.addEventListener("input",upd)});
+      upd();
+    })();
+  })();
+  </script>
+</body>
+</html>

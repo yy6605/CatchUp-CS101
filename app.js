@@ -3,11 +3,11 @@
 
   const categories = [
     { id: 'all', label: '全部指南', icon: 'grid', color: '#7764b9', bg: '#f0edf9' },
-    { id: 'foundations', label: '计算基础', icon: 'code', color: '#708763', bg: '#f0f4e9' },
-    { id: 'logic', label: '逻辑思维', icon: 'logic', color: '#bf9064', bg: '#fcf3e9' },
-    { id: 'algorithms', label: '算法思维', icon: 'route', color: '#668eaa', bg: '#edf4fa' },
-    { id: 'systems', label: '系统思维', icon: 'chip', color: '#9477ac', bg: '#f4eef9' },
-    { id: 'networks', label: '网络思维', icon: 'globe', color: '#6d9e94', bg: '#edf7f3' }
+    { id: 'foundations', label: '计算基础', icon: 'code', color: '#637757', bg: '#f0f4e9' },
+    { id: 'logic', label: '逻辑思维', icon: 'logic', color: '#96683f', bg: '#fcf3e9' },
+    { id: 'algorithms', label: '算法思维', icon: 'route', color: '#507590', bg: '#edf4fa' },
+    { id: 'systems', label: '系统思维', icon: 'chip', color: '#8564a1', bg: '#f4eef9' },
+    { id: 'networks', label: '网络思维', icon: 'globe', color: '#517972', bg: '#edf7f3' }
   ];
   const categoriesById = new Map(categories.map(category => [category.id, category]));
   const guides = (Array.isArray(window.GUIDES) ? window.GUIDES : []).filter(guide => guide && guide.id);
@@ -67,15 +67,24 @@
     return result;
   }
 
-  function saveEntry() {
+  let lastStored = '';
+  // force=true 用于 pagehide 等「必须落盘」的时机；平时滚动只在状态真的变化时写入。
+  function saveEntry(force = false) {
     if (!activeEntry) return;
+    const nextY = restoring ? activeEntry.y : Math.round(scrollY);
+    const changed = force || activeEntry.query !== query || activeEntry.view !== view || activeEntry.y !== nextY;
     activeEntry.query = query;
     activeEntry.view = view;
-    if (!restoring) activeEntry.y = scrollY;
+    activeEntry.y = nextY;
+    if (!changed) return;
     if (canonicalHash(location.hash) === activeEntry.hash) {
       try { history.replaceState(activeEntry, '', location.href); } catch { /* file:// restrictions */ }
     }
-    try { sessionStorage.setItem(sessionKey, JSON.stringify(activeEntry)); } catch { /* optional */ }
+    const serialized = JSON.stringify(activeEntry);
+    if (serialized !== lastStored) {
+      lastStored = serialized;
+      try { sessionStorage.setItem(sessionKey, serialized); } catch { /* optional */ }
+    }
   }
 
   function activate(entry, focusMain = true) {
@@ -102,7 +111,7 @@
   }
 
   function navigate(hash, options = {}) {
-    saveEntry();
+    if (!options.skipSave) saveEntry();
     hash = canonicalHash(hash);
     const previous = activeEntry;
     const next = {
@@ -125,7 +134,7 @@
     const params = new URLSearchParams();
     if (category !== 'all') params.set('category', category);
     if (returnHash) params.set('returnTo', returnHash);
-    return 'practice.html' + (params.size ? '?' + params.toString() : '');
+    return 'practice.html' + (params.toString() ? '?' + params.toString() : '');
   }
 
   const counts = new Map(categories.map(category => [
@@ -294,9 +303,18 @@
   }
 
   search.addEventListener('input', () => {
-    query = search.value;
-    if (route().page !== 'home') navigate('', { focusMain: false });
-    else { renderResults(route().category); saveEntry(); }
+    const nextQuery = search.value;
+    if (route().page !== 'home') {
+      // 先把「还没带上新搜索词」的旧状态存好，再离开当前页面；
+      // 否则新搜索词会被写进指南页的历史记录，按返回时搜索框会凭空出现内容。
+      saveEntry();
+      query = nextQuery;
+      navigate('', { focusMain: false, skipSave: true });
+    } else {
+      query = nextQuery;
+      renderResults(route().category);
+      saveEntry();
+    }
   });
 
   document.addEventListener('click', event => {
@@ -365,8 +383,27 @@
   });
 
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  window.addEventListener('scroll', saveEntry, { passive: true });
-  window.addEventListener('pagehide', saveEntry);
+  // 滚动会让每帧都触发写入（history.replaceState + sessionStorage 都是同步操作）。
+  // 这里节流为最多 200ms 一次，并保留一次尾调用，确保停下后最终位置一定落盘。
+  let saveStamp = 0;
+  let saveTimer = 0;
+  function queueSave() {
+    const now = performance.now();
+    if (now - saveStamp >= 200) {
+      saveStamp = now;
+      saveEntry();
+      return;
+    }
+    if (!saveTimer) {
+      saveTimer = setTimeout(() => {
+        saveTimer = 0;
+        saveStamp = performance.now();
+        saveEntry();
+      }, 200);
+    }
+  }
+  window.addEventListener('scroll', queueSave, { passive: true });
+  window.addEventListener('pagehide', () => saveEntry(true));
   window.addEventListener('popstate', () => {
     const entry = cleanEntry(history.state, location.hash) || { catchup: 2, hash: canonicalHash(location.hash), query: '', view: 'grid', y: 0 };
     activate(entry);
